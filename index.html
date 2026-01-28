@@ -63,6 +63,7 @@
             display: flex;
             gap: 10px;
             margin-bottom: 15px;
+            align-items: center;
         }
 
         input[type="text"] {
@@ -80,7 +81,7 @@
         }
 
         input[type="number"] {
-            width: 100px;
+            width: 80px;
             padding: 12px;
             border: 2px solid #e0e0e0;
             border-radius: 8px;
@@ -93,6 +94,30 @@
             border-color: #667eea;
         }
 
+        .position-checkboxes {
+            display: flex;
+            gap: 15px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 0.95em;
+            user-select: none;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
         button {
             padding: 12px 24px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -103,6 +128,7 @@
             cursor: pointer;
             font-weight: 600;
             transition: transform 0.2s, box-shadow 0.2s;
+            white-space: nowrap;
         }
 
         button:hover {
@@ -141,6 +167,7 @@
             display: flex;
             align-items: center;
             gap: 15px;
+            flex-wrap: wrap;
         }
 
         .player-name {
@@ -155,6 +182,28 @@
             border-radius: 12px;
             font-size: 0.9em;
             font-weight: 600;
+        }
+
+        .player-positions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .position-badge {
+            background: #28a745;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .position-badge.attacker {
+            background: #ff6b6b;
+        }
+
+        .position-badge.defender {
+            background: #4ecdc4;
         }
 
         .delete-btn {
@@ -205,9 +254,17 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px;
+            padding: 12px;
             background: white;
             border-radius: 6px;
+        }
+
+        .team-player.attacker {
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .team-player.defender {
+            border-left: 4px solid #4ecdc4;
         }
 
         .empty-state {
@@ -237,6 +294,12 @@
             color: #667eea;
         }
 
+        .helper-text {
+            font-size: 0.85em;
+            color: #6c757d;
+            margin-top: -8px;
+        }
+
         @media (max-width: 768px) {
             .input-group {
                 flex-direction: column;
@@ -244,6 +307,11 @@
 
             input[type="number"] {
                 width: 100%;
+            }
+
+            .position-checkboxes {
+                width: 100%;
+                justify-content: center;
             }
         }
     </style>
@@ -261,11 +329,20 @@
                 <div class="section-title">Add Participants</div>
                 <div class="input-group">
                     <input type="text" id="playerName" placeholder="Player name" />
-                    <input type="number" id="attackRating" min="1" max="10" value="5" placeholder="Attack" title="Attack Rating" />
-                    <input type="number" id="defenseRating" min="1" max="10" value="5" placeholder="Defense" title="Defense Rating" />
+                    <input type="number" id="playerRating" min="1" max="10" value="5" placeholder="Rating" title="Skill Rating" />
+                    <div class="position-checkboxes">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="canAttack" checked />
+                            <span>⚔️ Attacker</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="canDefend" checked />
+                            <span>🛡️ Defender</span>
+                        </label>
+                    </div>
                     <button id="addPlayerBtn">Add Player</button>
                 </div>
-                <div style="font-size: 0.85em; color: #6c757d; margin-top: -8px;">Rate players on Attack (1-10) and Defense (1-10)</div>
+                <div class="helper-text">Rate skill (1-10) and select which position(s) the player can/will play</div>
             </div>
 
             <!-- Player List Section -->
@@ -306,20 +383,25 @@
 
         function addPlayer() {
             const nameInput = document.getElementById('playerName');
-            const attackInput = document.getElementById('attackRating');
-            const defenseInput = document.getElementById('defenseRating');
+            const ratingInput = document.getElementById('playerRating');
+            const canAttack = document.getElementById('canAttack').checked;
+            const canDefend = document.getElementById('canDefend').checked;
             
             const name = nameInput.value.trim();
-            const attack = parseInt(attackInput.value);
-            const defense = parseInt(defenseInput.value);
+            const rating = parseInt(ratingInput.value);
 
             if (!name) {
                 alert('Please enter a player name');
                 return;
             }
 
-            if (attack < 1 || attack > 10 || defense < 1 || defense > 10) {
-                alert('Ratings must be between 1 and 10');
+            if (rating < 1 || rating > 10) {
+                alert('Rating must be between 1 and 10');
+                return;
+            }
+
+            if (!canAttack && !canDefend) {
+                alert('Player must be able to play at least one position');
                 return;
             }
 
@@ -329,14 +411,20 @@
                 return;
             }
 
-            players.push({ name: name, attack: attack, defense: defense });
+            players.push({ 
+                name: name, 
+                rating: rating,
+                canAttack: canAttack,
+                canDefend: canDefend
+            });
             savePlayers();
             renderPlayers();
 
             // Clear inputs
             nameInput.value = '';
-            attackInput.value = 5;
-            defenseInput.value = 5;
+            ratingInput.value = 5;
+            document.getElementById('canAttack').checked = true;
+            document.getElementById('canDefend').checked = true;
             nameInput.focus();
         }
 
@@ -350,28 +438,35 @@
 
         function editPlayer(index) {
             const player = players[index];
-            const newAttack = prompt('Edit ATTACK rating for ' + player.name + ' (1-10):', player.attack);
+            const newRating = prompt('Edit rating for ' + player.name + ' (1-10):', player.rating);
             
-            if (newAttack === null) return; // User cancelled
+            if (newRating === null) return; // User cancelled
             
-            const attack = parseInt(newAttack);
-            if (isNaN(attack) || attack < 1 || attack > 10) {
-                alert('Attack rating must be between 1 and 10');
+            const rating = parseInt(newRating);
+            if (isNaN(rating) || rating < 1 || rating > 10) {
+                alert('Rating must be between 1 and 10');
                 return;
             }
             
-            const newDefense = prompt('Edit DEFENSE rating for ' + player.name + ' (1-10):', player.defense);
+            const positionMsg = 'Can play as:\n' +
+                'Type "A" for Attacker only\n' +
+                'Type "D" for Defender only\n' +
+                'Type "B" for Both\n' +
+                'Current: ' + (player.canAttack && player.canDefend ? 'Both' : player.canAttack ? 'Attacker' : 'Defender');
             
-            if (newDefense === null) return; // User cancelled
+            const position = prompt(positionMsg, player.canAttack && player.canDefend ? 'B' : player.canAttack ? 'A' : 'D');
             
-            const defense = parseInt(newDefense);
-            if (isNaN(defense) || defense < 1 || defense > 10) {
-                alert('Defense rating must be between 1 and 10');
+            if (position === null) return; // User cancelled
+            
+            const pos = position.toUpperCase();
+            if (pos !== 'A' && pos !== 'D' && pos !== 'B') {
+                alert('Invalid position. Use A, D, or B');
                 return;
             }
             
-            players[index].attack = attack;
-            players[index].defense = defense;
+            players[index].rating = rating;
+            players[index].canAttack = pos === 'A' || pos === 'B';
+            players[index].canDefend = pos === 'D' || pos === 'B';
             savePlayers();
             renderPlayers();
         }
@@ -405,17 +500,19 @@
                 return { player: player, originalIndex: idx };
             });
             playersWithIndex.sort(function(a, b) {
-                const avgA = (a.player.attack + a.player.defense) / 2;
-                const avgB = (b.player.attack + b.player.defense) / 2;
-                return avgB - avgA;
+                return b.player.rating - a.player.rating;
             });
 
             list.innerHTML = playersWithIndex.map(function(item) {
+                const positions = [];
+                if (item.player.canAttack) positions.push('<span class="position-badge attacker">⚔️ ATK</span>');
+                if (item.player.canDefend) positions.push('<span class="position-badge defender">🛡️ DEF</span>');
+                
                 return '<div class="player-item">' +
                     '<div class="player-info">' +
                         '<div class="player-name">' + item.player.name + '</div>' +
-                        '<div class="player-rating">ATK: ' + item.player.attack + '</div>' +
-                        '<div class="player-rating">DEF: ' + item.player.defense + '</div>' +
+                        '<div class="player-rating">' + item.player.rating + '/10</div>' +
+                        '<div class="player-positions">' + positions.join('') + '</div>' +
                     '</div>' +
                     '<div style="display: flex; gap: 8px;">' +
                         '<button class="secondary delete-btn" onclick="editPlayer(' + item.originalIndex + ')">Edit</button>' +
@@ -448,36 +545,37 @@
         }
 
         function createBalancedTeams() {
-            // Calculate number of teams (each team has 2 players: 1 attacker, 1 defender)
             const numTeams = Math.floor(players.length / 2);
             
             // Add randomness factor (10-15% variation)
             const playersWithVariation = players.map(function(p) {
                 return {
                     name: p.name,
-                    attack: p.attack,
-                    defense: p.defense,
-                    attackAdj: p.attack + (Math.random() * 1.5 - 0.75),
-                    defenseAdj: p.defense + (Math.random() * 1.5 - 0.75)
+                    rating: p.rating,
+                    canAttack: p.canAttack,
+                    canDefend: p.canDefend,
+                    adjustedRating: p.rating + (Math.random() * 1.5 - 0.75)
                 };
             });
 
-            // Sort players by attack rating to identify best attackers
-            const attackers = playersWithVariation.slice().sort(function(a, b) {
-                return b.attackAdj - a.attackAdj;
-            });
+            // Separate players by position preference
+            const attackers = playersWithVariation.filter(function(p) { return p.canAttack; });
+            const defenders = playersWithVariation.filter(function(p) { return p.canDefend; });
 
-            // Sort players by defense rating to identify best defenders
-            const defenders = playersWithVariation.slice().sort(function(a, b) {
-                return b.defenseAdj - a.defenseAdj;
-            });
+            // Sort by adjusted rating
+            attackers.sort(function(a, b) { return b.adjustedRating - a.adjustedRating; });
+            defenders.sort(function(a, b) { return b.adjustedRating - a.adjustedRating; });
 
-            // Create teams by pairing attackers with defenders
-            // Use a greedy algorithm to balance overall team strength
+            // Check if we have enough players for each position
+            if (attackers.length < numTeams || defenders.length < numTeams) {
+                alert('Not enough players for each position! Need at least ' + numTeams + ' attackers and ' + numTeams + ' defenders.');
+                return;
+            }
+
             const teams = [];
             const usedPlayers = {};
 
-            // First pass: assign best attackers
+            // Assign one attacker to each team (strongest first)
             for (let i = 0; i < numTeams; i++) {
                 let attacker = null;
                 for (let j = 0; j < attackers.length; j++) {
@@ -487,15 +585,15 @@
                         break;
                     }
                 }
-                teams.push({ attacker: attacker, defender: null });
+                teams.push({ attacker: attacker, defender: null, totalRating: attacker.rating });
             }
 
-            // Second pass: assign defenders to balance teams
             // Sort teams by attacker strength (weakest first for balancing)
             teams.sort(function(a, b) {
-                return a.attacker.attackAdj - b.attacker.attackAdj;
+                return a.attacker.adjustedRating - b.attacker.adjustedRating;
             });
 
+            // Assign defenders (strongest defenders to teams with weakest attackers)
             for (let i = 0; i < teams.length; i++) {
                 let bestDefender = null;
                 for (let j = 0; j < defenders.length; j++) {
@@ -506,6 +604,7 @@
                     }
                 }
                 teams[i].defender = bestDefender;
+                teams[i].totalRating += bestDefender.rating;
             }
 
             // Convert to array format for rendering
@@ -513,14 +612,12 @@
                 return [
                     { 
                         name: team.attacker.name, 
-                        attack: team.attacker.attack, 
-                        defense: team.attacker.defense,
+                        rating: team.attacker.rating,
                         role: 'Attacker'
                     },
                     { 
                         name: team.defender.name, 
-                        attack: team.defender.attack, 
-                        defense: team.defender.defense,
+                        rating: team.defender.rating,
                         role: 'Defender'
                     }
                 ];
@@ -532,52 +629,43 @@
         function renderTeams(teams) {
             const container = document.getElementById('teamsContainer');
             
-            const totalAttack = players.reduce(function(sum, p) {
-                return sum + p.attack;
+            const totalAvg = players.reduce(function(sum, p) {
+                return sum + p.rating;
             }, 0) / players.length;
             
-            const totalDefense = players.reduce(function(sum, p) {
-                return sum + p.defense;
-            }, 0) / players.length;
-            
-            const teamTotals = teams.map(function(team) {
+            const teamAvgs = teams.map(function(team) {
                 return team.reduce(function(sum, p) {
-                    return sum + p.attack + p.defense;
+                    return sum + p.rating;
                 }, 0) / team.length;
             });
             
-            const avgDiff = Math.max.apply(null, teamTotals) - Math.min.apply(null, teamTotals);
-            const totalAvg = (totalAttack + totalDefense) / 2;
+            const avgDiff = Math.max.apply(null, teamAvgs) - Math.min.apply(null, teamAvgs);
             const variance = ((avgDiff / totalAvg) * 100).toFixed(1);
 
             let html = '<div class="stats">' +
                 '<div class="stats-title">Team Balance Stats</div>' +
-                '<div>Team balance variation: ' + variance + '%</div>' +
-                '<div>Overall avg attack: ' + totalAttack.toFixed(2) + '/10 | Overall avg defense: ' + totalDefense.toFixed(2) + '/10</div>' +
+                '<div>Average rating variation: ' + variance + '%</div>' +
+                '<div>Overall average: ' + totalAvg.toFixed(2) + '/10</div>' +
                 '</div>';
 
             teams.forEach(function(team, i) {
-                const totalAttackTeam = team.reduce(function(sum, p) {
-                    return sum + p.attack;
-                }, 0);
-                const totalDefenseTeam = team.reduce(function(sum, p) {
-                    return sum + p.defense;
-                }, 0);
-                const teamAvg = (totalAttackTeam + totalDefenseTeam) / (team.length * 2);
+                const avg = team.reduce(function(sum, p) {
+                    return sum + p.rating;
+                }, 0) / team.length;
                 
                 html += '<div class="team">' +
                     '<div class="team-header">' +
                         '<div class="team-title">Team ' + (i + 1) + '</div>' +
-                        '<div class="team-avg">Overall: ' + teamAvg.toFixed(2) + '/10</div>' +
+                        '<div class="team-avg">Avg: ' + avg.toFixed(2) + '/10</div>' +
                     '</div>' +
                     '<div class="team-players">';
                 
                 team.forEach(function(p) {
-                    html += '<div class="team-player">' +
-                        '<div>' +
-                            '<div style="font-weight: 600;">' + p.name + ' <span style="color: #667eea;">(' + p.role + ')</span></div>' +
-                            '<div style="font-size: 0.85em; color: #6c757d;">ATK: ' + p.attack + ' | DEF: ' + p.defense + '</div>' +
-                        '</div>' +
+                    const roleClass = p.role.toLowerCase();
+                    const roleIcon = p.role === 'Attacker' ? '⚔️' : '🛡️';
+                    html += '<div class="team-player ' + roleClass + '">' +
+                        '<span><strong>' + p.name + '</strong> ' + roleIcon + ' ' + p.role + '</span>' +
+                        '<span class="player-rating">' + p.rating + '/10</span>' +
                         '</div>';
                 });
                 
@@ -591,10 +679,7 @@
         document.getElementById('playerName').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') addPlayer();
         });
-        document.getElementById('attackRating').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') addPlayer();
-        });
-        document.getElementById('defenseRating').addEventListener('keypress', function(e) {
+        document.getElementById('playerRating').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') addPlayer();
         });
     </script>
